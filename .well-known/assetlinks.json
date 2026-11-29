@@ -1,1 +1,8 @@
-
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.juegopintar.twa",
+        "sha256_cert_fingerprints": ["5A:DC:AA:1B:CE:87:9E:77:D7:37:D2:03:1A:25:5A:26:E3:F9:EC:21:65:FF:2B:C9:1D:46:15:4C:D8:EF:0C:15"]
+      }
+    }]
