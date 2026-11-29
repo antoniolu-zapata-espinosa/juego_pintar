@@ -193,17 +193,17 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('bin
 
 /* ---------- Dibujos para todos (Supabase) ---------- */
 const CFG=window.COLORIAR||{},SB=(CFG.url||'').replace(/\/+$/,''),KEY=CFG.key||'',BUCKET='dibujos';
-let shared=[],own=false,tok=ls('col_tok')||'';
+let shared=[],own=false,tok=ls('col_tok')||'',loginMsg='';
 const pubUrl=n=>SB+'/storage/v1/object/public/'+BUCKET+'/'+encodeURIComponent(n);
 const hd=a=>a&&tok?{apikey:KEY,Authorization:'Bearer '+tok}:{apikey:KEY};
 function canDel(){const g=gal[cur];return !!g&&(g.u==='l'||(g.u==='s'&&own))}
 function setMsg(t,ms){const b=$('bcloud');b.textContent=t;setTimeout(()=>b.textContent='☁️ Dibujos para todos',ms||3500)}
 async function login(){
-  const email=prompt('Correo del administrador'),pass=email?prompt('Contraseña'):'';if(!pass)return false;
+  loginMsg='';const email=prompt('Correo del administrador'),pass=email?prompt('Contraseña'):'';if(!pass)return false;
   try{const r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({email:email.trim(),password:pass})});
-    if(!r.ok){setMsg('Correo o contraseña incorrectos');return false}
+    if(!r.ok){let j={};try{j=await r.json()}catch(_){}loginMsg=String(j.msg||j.error_description||j.message||j.error||('error '+r.status));setMsg(loginMsg,12000);return false}
     tok=(await r.json()).access_token;ls('col_tok',tok);return true}
-  catch(e){setMsg('Sin conexión');return false}}
+  catch(e){loginMsg='Sin conexión';setMsg(loginMsg);return false}}
 async function authed(path,opt){
   if(!tok&&!await login())throw new Error('login');
   const go=()=>fetch(SB+path,{...opt,headers:{...hd(true),...(opt.headers||{})}});
@@ -233,7 +233,7 @@ $('addc').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!
       const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>r(process(im,1000));im.onerror=()=>r(null);im.src=fr.result};fr.readAsDataURL(f)});
       if(!d)continue;$('bcloud').textContent='⏳ Subiendo '+(++n)+'/'+fs.length+'…';await up(d)}
     await loadShared(true);setMsg('✅ Listo')}
-  catch(err){if(err.message!=='login'){console.error(err);setMsg('No se pudo subir: '+err.message,15000)}else setMsg('Cancelado')}};
+  catch(err){if(err.message!=='login'){console.error(err);setMsg('No se pudo subir: '+err.message,15000)}else setMsg(loginMsg||'Cancelado',12000)}};
 if(location.hash==='#admin'){own=true;$('bcloud').style.display='';$('badd').style.display='none'}
 loadShared();
 
