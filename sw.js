@@ -1,5 +1,5 @@
-const V = 'colorear-v2';
-const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+const V = 'colorear-v3';
+const SHELL = ['/', '/manifest.json', '/splash.jpg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
