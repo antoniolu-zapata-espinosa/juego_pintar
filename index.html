@@ -75,6 +75,7 @@ button.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--a
   <input id="nin" maxlength="14" placeholder="Nombre" autocomplete="off">
   <button id="nok" class="on">Guardar</button>
 </div></div>
+<script src="/config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const stage=$('stage'),paint=$('paint'),lines=$('lines');
@@ -133,7 +134,7 @@ $('add').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
   r.onload=()=>{const im=new Image();im.onload=()=>{gal.push({s:process(im,1000),u:'l'});saveUser();select(gal.length-1)};im.src=r.result};
   r.readAsDataURL(f);e.target.value=''};
 $('bdel').onclick=()=>{const g=gal[cur];if(!g||!canDel())return;
-  if(g.u==='s'){post('/api/borrar',{url:g.s}).then(()=>{select(0);return loadShared()}).catch(()=>setMsg('No se pudo borrar'))}else{gal.splice(cur,1);saveUser();select(0)}};
+  if(g.u==='s'){delShared(g.s)}else{gal.splice(cur,1);saveUser();select(0)}};
 
 /* ---------- Colores y herramientas ---------- */
 const COLORS=['#e53935','#ff7043','#ff9800','#ffc107','#ffeb3b','#cddc39','#8bc34a','#4caf50','#009688','#26c6da','#03a9f4','#1e88e5','#3949ab','#7e57c2','#ab47bc','#ec407a','#ff8fb8','#f8bbd0','#ffccbc','#d7a77a','#8d6e63','#5d4037','#9e9e9e','#212121','#ffffff'];
@@ -190,28 +191,49 @@ $('binst').onclick=()=>{if(dip){dip.prompt();dip=null}else $('idlg').classList.a
 $('iok').onclick=()=>$('idlg').classList.remove('show');
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('binst').style.display='none';
 
-/* ---------- Dibujos para todos (Vercel Blob) ---------- */
-let shared=[],own=false,pw=ls('col_pw')||'';
+/* ---------- Dibujos para todos (Supabase) ---------- */
+const CFG=window.COLORIAR||{},SB=(CFG.url||'').replace(/\/+$/,''),KEY=CFG.key||'',BUCKET='dibujos';
+let shared=[],own=false,tok=ls('col_tok')||'';
+const pubUrl=n=>SB+'/storage/v1/object/public/'+BUCKET+'/'+encodeURIComponent(n);
+const hd=a=>a&&tok?{apikey:KEY,Authorization:'Bearer '+tok}:{apikey:KEY};
 function canDel(){const g=gal[cur];return !!g&&(g.u==='l'||(g.u==='s'&&own))}
 function setMsg(t,ms){const b=$('bcloud');b.textContent=t;setTimeout(()=>b.textContent='☁️ Dibujos para todos',ms||3500)}
-function getPw(){if(!pw){pw=(prompt('Contraseña de administrador')||'').trim();if(pw)ls('col_pw',pw)}return pw}
-async function post(path,obj){
-  const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...obj,pw})});
-  if(r.status===503){setMsg('Falta ADMIN_PASSWORD en Vercel');throw new Error('cfg')}
-  if(r.status===401){pw='';ls('col_pw','');setMsg('Contraseña incorrecta');throw new Error('pw')}
-  if(!r.ok){let t='';try{t=(await r.text()).slice(0,90)}catch(_){}throw new Error('http '+r.status+' '+t)}return r.json()}
+async function login(){
+  const email=prompt('Correo del administrador'),pass=email?prompt('Contraseña'):'';if(!pass)return false;
+  try{const r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({email:email.trim(),password:pass})});
+    if(!r.ok){setMsg('Correo o contraseña incorrectos');return false}
+    tok=(await r.json()).access_token;ls('col_tok',tok);return true}
+  catch(e){setMsg('Sin conexión');return false}}
+async function authed(path,opt){
+  if(!tok&&!await login())throw new Error('login');
+  const go=()=>fetch(SB+path,{...opt,headers:{...hd(true),...(opt.headers||{})}});
+  let r=await go();
+  if(!r.ok&&/exp|jwt|unauthor|authoriz/i.test(await r.clone().text())){tok='';ls('col_tok','');if(!await login())throw new Error('login');r=await go()}
+  return r}
 async function loadShared(last){
-  try{const r=await fetch('/api/dibujos',{cache:'no-store'});if(!r.ok)return;const l=await r.json();
-    shared=l.map(x=>x.url);const loc=gal.filter(g=>g.u==='l');
-    gal=built.map(s=>({s,u:false})).concat(shared.map(s=>({s,u:'s'})),loc);
-    if(last&&shared.length)select(built.length+shared.length-1);else{cur=Math.min(cur,gal.length-1);renderGal()}}catch(e){}}
-$('bcloud').onclick=()=>{if(getPw())$('addc').click()};
+  let names=null;
+  if(SB&&KEY){try{const r=await fetch(SB+'/storage/v1/object/list/'+BUCKET,{method:'POST',headers:{...hd(false),'content-type':'application/json'},body:JSON.stringify({prefix:'',limit:500,sortBy:{column:'created_at',order:'asc'}})});
+    if(r.ok){names=(await r.json()).map(x=>x.name).filter(n=>/\.png$/i.test(n));ls('col_list',JSON.stringify(names))}}catch(e){}}
+  if(!names){try{names=JSON.parse(ls('col_list')||'[]')}catch(e){names=[]}}
+  shared=names.map(pubUrl);const loc=gal.filter(g=>g.u==='l');
+  gal=built.map(s=>({s,u:false})).concat(shared.map(s=>({s,u:'s'})),loc);
+  if(last&&shared.length)select(built.length+shared.length-1);else{cur=Math.min(cur,gal.length-1);renderGal()}}
+async function up(d){
+  const b=await (await fetch(d)).blob(),n=Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.png';
+  const r=await authed('/storage/v1/object/'+BUCKET+'/'+n,{method:'POST',headers:{'content-type':'image/png'},body:b});
+  if(!r.ok)throw new Error('http '+r.status+' '+(await r.text()).slice(0,80))}
+async function delShared(u){
+  try{const n=decodeURIComponent(u.split('/').pop());
+    const r=await authed('/storage/v1/object/'+BUCKET+'/'+encodeURIComponent(n),{method:'DELETE'});
+    if(!r.ok)throw new Error('http '+r.status);select(0);await loadShared()}
+  catch(e){if(e.message!=='login')setMsg('No se pudo borrar')}}
+$('bcloud').onclick=()=>{if(!SB||!KEY){setMsg('Falta rellenar config.js',6000);return}$('addc').click()};
 $('addc').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
   try{let n=0;for(const f of fs){
       const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>r(process(im,1000));im.onerror=()=>r(null);im.src=fr.result};fr.readAsDataURL(f)});
-      if(!d)continue;$('bcloud').textContent='⏳ Subiendo '+(++n)+'/'+fs.length+'…';await post('/api/subir',{data:d})}
+      if(!d)continue;$('bcloud').textContent='⏳ Subiendo '+(++n)+'/'+fs.length+'…';await up(d)}
     await loadShared(true);setMsg('✅ Listo')}
-  catch(err){if(err.message!=='pw'&&err.message!=='cfg'){console.error(err);setMsg('No se pudo subir: '+err.message,15000)}}};
+  catch(err){if(err.message!=='login'){console.error(err);setMsg('No se pudo subir: '+err.message,15000)}else setMsg('Cancelado')}};
 if(location.hash==='#admin'){own=true;$('bcloud').style.display='';$('badd').style.display='none'}
 loadShared();
 

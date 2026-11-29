@@ -1,4 +1,4 @@
-const V = 'colorear-v1';
+const V = 'colorear-v2';
 const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (u.origin !== location.origin && !u.hostname.endsWith('.blob.vercel-storage.com')) return;
+  if (u.origin !== location.origin && !u.hostname.endsWith('.supabase.co')) return;
   e.respondWith(
     fetch(r)
       .then(res => {
