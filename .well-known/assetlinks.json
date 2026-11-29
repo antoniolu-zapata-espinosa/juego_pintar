@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "app.vercel.juegopintar.twa",
-        "sha256_cert_fingerprints": ["5A:DC:AA:1B:CE:87:9E:77:D7:37:D2:03:1A:25:5A:26:E3:F9:EC:21:65:FF:2B:C9:1D:46:15:4C:D8:EF:0C:15"]
+        "sha256_cert_fingerprints": ["92:2D:7A:DF:C8:A1:46:F6:CC:68:7D:0E:06:99:91:81:C0:01:AF:6C:3E:81:6D:B7:57:36:AE:50:6F:23:FE:25"]
       }
     }]
