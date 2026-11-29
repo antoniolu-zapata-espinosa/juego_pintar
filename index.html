@@ -47,7 +47,6 @@ button.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--a
 <header id="hdr">
   <h1 id="ttl">🎨 Colorear</h1>
   <button id="bname" aria-label="Cambiar nombre">✏️ Nombre</button>
-  <button id="binst">📲 Instalar</button>
   <button id="badd" style="display:none">➕ Dibujo</button>
   <button id="bcloud" style="display:none">☁️ Dibujos para todos</button>
   <button id="bdel" style="display:none" aria-label="Quitar dibujo">🗑️</button>
@@ -64,12 +63,6 @@ button.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--a
 <div id="pal"></div>
 <input id="add" type="file" accept="image/*">
 <input id="addc" type="file" accept="image/*" multiple>
-<div id="idlg"><div>
-  <h2 style="margin:0 0 8px">Instalar la app</h2>
-  <p style="text-align:left;margin:8px 0"><b>iPhone / iPad (Safari):</b> pulsa Compartir y elige «Añadir a pantalla de inicio».</p>
-  <p style="text-align:left;margin:8px 0"><b>Android (Chrome):</b> pulsa el menú ⋮ y elige «Instalar app» o «Añadir a pantalla de inicio».</p>
-  <button id="iok" class="on">Entendido</button>
-</div></div>
 <div id="dlg"><div>
   <h2 style="margin:0">¿Cómo te llamas?</h2>
   <input id="nin" maxlength="14" placeholder="Nombre" autocomplete="off">
@@ -186,10 +179,7 @@ function ring(e){
   ering.style.width=ering.style.height=d+'px';ering.style.left=rp.x+'px';ering.style.top=rp.y+'px';ering.style.display='block'}
 stage.addEventListener('pointerdown',ring);stage.addEventListener('pointermove',ring);
 $('size').addEventListener('input',()=>ring());
-let dip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e});
-$('binst').onclick=()=>{if(dip){dip.prompt();dip=null}else $('idlg').classList.add('show')};
-$('iok').onclick=()=>$('idlg').classList.remove('show');
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('binst').style.display='none';
+
 
 /* ---------- Dibujos para todos (Supabase) ---------- */
 const CFG=window.COLORIAR||{},SB=(CFG.url||'').replace(/\/+$/,''),KEY=CFG.key||'',BUCKET='dibujos';
@@ -234,7 +224,8 @@ $('addc').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!
       if(!d)continue;$('bcloud').textContent='⏳ Subiendo '+(++n)+'/'+fs.length+'…';await up(d)}
     await loadShared(true);setMsg('✅ Listo')}
   catch(err){if(err.message!=='login'){console.error(err);setMsg('No se pudo subir: '+err.message,15000)}else setMsg(loginMsg||'Cancelado',12000)}};
-if(location.hash==='#admin'){own=true;$('bcloud').style.display='';$('badd').style.display='none'}
+function chkAdmin(){own=location.hash==='#admin';$('bcloud').style.display=own?'':'none';renderGal()}
+addEventListener('hashchange',chkAdmin);if(location.hash==='#admin')chkAdmin();
 loadShared();
 
 /* ---------- Inicio ---------- */
