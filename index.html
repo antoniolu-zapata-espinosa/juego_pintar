@@ -48,7 +48,7 @@ button.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--a
   <h1 id="ttl">🎨 Colorear</h1>
   <button id="bname" aria-label="Cambiar nombre">✏️ Nombre</button>
   <button id="binst">📲 Instalar</button>
-  <button id="badd">➕ Dibujo</button>
+  <button id="badd" style="display:none">➕ Dibujo</button>
   <button id="bcloud" style="display:none">☁️ Dibujos para todos</button>
   <button id="bdel" style="display:none" aria-label="Quitar dibujo">🗑️</button>
 </header>
@@ -117,7 +117,7 @@ const built=[
    x.beginPath();x.arc(150,200,30,0,7);x.stroke();x.beginPath();x.arc(210,120,20,0,7);x.stroke()})
 ];
 function loadGal(){let u=[];try{u=JSON.parse(ls('col_imgs')||'[]')}catch(e){}
-  gal=built.map(s=>({s,u:false})).concat(shared.map(s=>({s,u:'s'})),u.map(s=>({s,u:'l'})))}
+  gal=built.map(s=>({s,u:false})).concat(shared.map(s=>({s,u:'s'})),[])}
 function saveUser(){ls('col_imgs',JSON.stringify(gal.filter(g=>g.u==='l').map(g=>g.s)))}
 function renderGal(){const g=$('gal');g.innerHTML='';
   gal.forEach((it,i)=>{const b=document.createElement('button');b.className='th'+(i===cur?' on':'');b.style.backgroundImage='url('+it.s+')';
